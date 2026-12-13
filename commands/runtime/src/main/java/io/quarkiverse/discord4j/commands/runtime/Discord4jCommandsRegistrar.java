@@ -14,6 +14,7 @@ import org.reactivestreams.Publisher;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import discord4j.common.JacksonResources;
 import discord4j.core.GatewayDiscordClient;
 import discord4j.discordjson.json.ApplicationCommandData;
 import discord4j.discordjson.json.ApplicationCommandRequest;
@@ -31,8 +32,14 @@ public class Discord4jCommandsRegistrar {
     public static volatile List<String> globalCommands = new ArrayList<>();
     public static volatile Map<String, List<String>> guildCommands = new HashMap<>();
 
-    @Inject
-    ObjectMapper objectMapper;
+    /**
+     * Parses the command JSON definitions into Discord4J types. This is deliberately a Jackson 2 mapper from
+     * {@link JacksonResources} and not the Jackson 3 mapper managed by Quarkus: the {@code discord-json} model is
+     * annotated with Jackson 2 databind annotations and relies on a Jackson 2 {@code PossibleModule}, so a Jackson 3
+     * mapper cannot construct types such as {@link ApplicationCommandRequest}. Jackson 2 stays on the classpath, at the
+     * version managed by the Quarkus BOM, because Discord4J keeps supporting Java 8, which Jackson 3 does not.
+     */
+    private static final ObjectMapper OBJECT_MAPPER = JacksonResources.create().getObjectMapper();
 
     @Inject
     Discord4jStarter starter;
@@ -40,9 +47,9 @@ public class Discord4jCommandsRegistrar {
     @Inject
     Instance<GatewayDiscordClient> gatewayInstance;
 
-    private static List<ApplicationCommandRequest> convert(List<String> commands, ObjectMapper objectMapper) {
+    private static List<ApplicationCommandRequest> convert(List<String> commands) {
         return commands.stream()
-                .map(Unchecked.function(c -> objectMapper.readValue(c, ApplicationCommandRequest.class)))
+                .map(Unchecked.function(c -> OBJECT_MAPPER.readValue(c, ApplicationCommandRequest.class)))
                 .collect(Collectors.toList());
     }
 
@@ -73,7 +80,7 @@ public class Discord4jCommandsRegistrar {
         Mono<Long> idMono = gateway.rest().getApplicationId();
         ApplicationService app = gateway.rest().getApplicationService();
 
-        List<ApplicationCommandRequest> globalCommandRequests = convert(globalCommands, objectMapper);
+        List<ApplicationCommandRequest> globalCommandRequests = convert(globalCommands);
         String globalCommandsPath = config.globalCommands().path();
 
         if (!globalCommandRequests.isEmpty()) {
@@ -97,7 +104,7 @@ public class Discord4jCommandsRegistrar {
                             + ".guild-id is required to register commands in guild "
                             + entry.getKey()));
 
-            List<ApplicationCommandRequest> guildCommandRequests = convert(entry.getValue(), objectMapper);
+            List<ApplicationCommandRequest> guildCommandRequests = convert(entry.getValue());
 
             publishers.add(
                     idMono.flatMapMany(id -> app.bulkOverwriteGuildApplicationCommand(id, guildId, guildCommandRequests)));

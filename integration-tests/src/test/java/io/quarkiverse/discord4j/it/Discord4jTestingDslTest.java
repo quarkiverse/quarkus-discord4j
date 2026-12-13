@@ -9,13 +9,12 @@ import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 
 import java.time.Duration;
 
-import jakarta.inject.Inject;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import discord4j.common.JacksonResources;
 import discord4j.core.event.domain.message.MessageCreateEvent;
 import discord4j.core.object.entity.Message;
 import discord4j.core.object.entity.channel.Channel;
@@ -27,8 +26,7 @@ import io.quarkus.test.junit.QuarkusTest;
 @Discord4jTest
 public class Discord4jTestingDslTest {
 
-    @Inject
-    ObjectMapper mapper;
+    ObjectMapper mapper = JacksonResources.create().getObjectMapper();
 
     @BeforeEach
     void resetCounter() {

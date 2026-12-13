@@ -3,6 +3,7 @@ package io.quarkiverse.discord4j.deployment;
 import static io.quarkiverse.discord4j.deployment.Discord4jDotNames.EVENT;
 import static io.quarkiverse.discord4j.deployment.Discord4jDotNames.FLUX;
 import static io.quarkiverse.discord4j.deployment.Discord4jDotNames.GATEWAY_EVENT;
+import static io.quarkiverse.discord4j.deployment.Discord4jDotNames.JSON_DESERIALIZE;
 import static io.quarkiverse.discord4j.deployment.Discord4jDotNames.MONO;
 import static io.quarkiverse.discord4j.deployment.Discord4jDotNames.MULTI;
 import static io.quarkiverse.discord4j.deployment.Discord4jDotNames.UNI;
@@ -28,6 +29,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Default;
 
 import org.jboss.jandex.AnnotationInstance;
+import org.jboss.jandex.AnnotationTarget;
+import org.jboss.jandex.AnnotationValue;
 import org.jboss.jandex.ClassInfo;
 import org.jboss.jandex.DotName;
 import org.jboss.jandex.IndexView;
@@ -39,7 +42,6 @@ import org.reactivestreams.Publisher;
 import discord4j.core.DiscordClient;
 import discord4j.core.GatewayDiscordClient;
 import discord4j.core.event.EventDispatcher;
-import discord4j.discordjson.possible.PossibleModule;
 import io.netty.channel.EventLoopGroup;
 import io.quarkiverse.discord4j.deployment.spi.GatewayEventSubscriberFlatMapOperatorBuildItem;
 import io.quarkiverse.discord4j.runtime.Discord4jRecorder;
@@ -64,6 +66,7 @@ import io.quarkus.deployment.builditem.FeatureBuildItem;
 import io.quarkus.deployment.builditem.IndexDependencyBuildItem;
 import io.quarkus.deployment.builditem.SslNativeConfigBuildItem;
 import io.quarkus.deployment.builditem.nativeimage.ReflectiveClassBuildItem;
+import io.quarkus.deployment.builditem.nativeimage.ReflectiveHierarchyBuildItem;
 import io.quarkus.deployment.builditem.nativeimage.RuntimeInitializedPackageBuildItem;
 import io.quarkus.deployment.metrics.MetricsCapabilityBuildItem;
 import io.quarkus.deployment.pkg.steps.NativeOrNativeSourcesBuild;
@@ -73,7 +76,6 @@ import io.quarkus.gizmo.FieldCreator;
 import io.quarkus.gizmo.MethodCreator;
 import io.quarkus.gizmo.MethodDescriptor;
 import io.quarkus.gizmo.ResultHandle;
-import io.quarkus.jackson.spi.ClassPathJacksonModuleBuildItem;
 import io.quarkus.netty.deployment.EventLoopSupplierBuildItem;
 import io.quarkus.runtime.StartupEvent;
 import io.quarkus.smallrye.health.deployment.spi.HealthBuildItem;
@@ -81,6 +83,7 @@ import io.quarkus.smallrye.health.deployment.spi.HealthBuildItem;
 public class Discord4jProcessor {
     private static final String FEATURE = "discord4j";
     private static final String PACKAGE = "io.quarkiverse.discord4j.runtime.";
+    private static final String DISCORD4J_PACKAGE = "discord4j.";
 
     @BuildStep
     FeatureBuildItem feature() {
@@ -104,7 +107,7 @@ public class Discord4jProcessor {
 
     @BuildStep(onlyIf = NativeOrNativeSourcesBuild.class)
     List<IndexDependencyBuildItem> indexDeps() {
-        // index deps so the jackson extension can discover classes to register for reflection
+        // index deps so the discord4j jackson classes can be discovered and registered for reflection
         return List.of(
                 new IndexDependencyBuildItem("com.discord4j", "discord4j-gateway"),
                 new IndexDependencyBuildItem("com.discord4j", "discord4j-voice"),
@@ -114,7 +117,7 @@ public class Discord4jProcessor {
 
     @BuildStep
     void reflection(BuildProducer<ReflectiveClassBuildItem> reflection) {
-        // jackson classes that the extension doesn't discover
+        // jackson classes that are not discovered through @JsonDeserialize
         reflection.produce(ReflectiveClassBuildItem.builder(
                 "com.fasterxml.jackson.databind.ser.std.ClassSerializer",
                 "discord4j.discordjson.json.gateway.HeartbeatConverter",
@@ -126,6 +129,37 @@ public class Discord4jProcessor {
         reflection.produce(ReflectiveClassBuildItem.builder(
                 "com.github.benmanes.caffeine.cache.PW",
                 "com.github.benmanes.caffeine.cache.SI").constructors().methods().fields().build());
+    }
+
+    /**
+     * Registers the Discord4J types annotated with the Jackson 2 {@code @JsonDeserialize}, as the Quarkus Jackson extension
+     * only handles the Jackson 3 annotations.
+     */
+    @BuildStep(onlyIf = NativeOrNativeSourcesBuild.class)
+    void jacksonReflection(CombinedIndexBuildItem combinedIndex,
+            BuildProducer<ReflectiveHierarchyBuildItem> reflectiveHierarchy,
+            BuildProducer<ReflectiveClassBuildItem> reflection) {
+        for (AnnotationInstance annotation : combinedIndex.getIndex().getAnnotations(JSON_DESERIALIZE)) {
+            if (annotation.target().kind() != AnnotationTarget.Kind.CLASS) {
+                continue;
+            }
+
+            DotName className = annotation.target().asClass().name();
+            if (!className.toString().startsWith(DISCORD4J_PACKAGE)) {
+                continue;
+            }
+
+            reflectiveHierarchy.produce(ReflectiveHierarchyBuildItem
+                    .builder(className)
+                    .source(getClass().getSimpleName() + " > " + className)
+                    .build());
+
+            AnnotationValue deserializer = annotation.value("using");
+            if (deserializer != null) {
+                reflection.produce(ReflectiveClassBuildItem.builder(deserializer.asClass().name().toString())
+                        .constructors().build());
+            }
+        }
     }
 
     @BuildStep
@@ -155,11 +189,6 @@ public class Discord4jProcessor {
                 .containsAnnotations(GATEWAY_EVENT)
                 .defaultScope(BuiltinScope.APPLICATION)
                 .build();
-    }
-
-    @BuildStep
-    ClassPathJacksonModuleBuildItem jackson() {
-        return new ClassPathJacksonModuleBuildItem(PossibleModule.class.getName());
     }
 
     @BuildStep
