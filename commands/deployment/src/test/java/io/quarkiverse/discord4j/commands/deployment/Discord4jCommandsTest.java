@@ -15,6 +15,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import discord4j.common.JacksonResources;
 import discord4j.core.DiscordClient;
 import discord4j.core.GatewayDiscordClient;
 import discord4j.core.event.domain.interaction.ChatInputInteractionEvent;
@@ -25,7 +26,7 @@ import io.quarkiverse.discord4j.commands.Command;
 import io.quarkiverse.discord4j.commands.SubCommand;
 import io.quarkiverse.discord4j.commands.SubCommandGroup;
 import io.quarkiverse.discord4j.testing.EnabledWithDiscordToken;
-import io.quarkus.test.QuarkusUnitTest;
+import io.quarkus.test.QuarkusExtensionTest;
 import reactor.core.publisher.Mono;
 
 @EnabledWithDiscordToken
@@ -33,7 +34,7 @@ import reactor.core.publisher.Mono;
 public class Discord4jCommandsTest {
 
     @RegisterExtension
-    static final QuarkusUnitTest config = new QuarkusUnitTest()
+    static final QuarkusExtensionTest config = new QuarkusExtensionTest()
             .withApplicationRoot(jar -> jar.addClasses(FooCommand.class, FooCommand.BarCommand.class)
                     .addAsResource("META-INF/commands/test/foo.json")
                     .addAsResource("interaction-create.json"))
@@ -46,8 +47,7 @@ public class Discord4jCommandsTest {
     @ConfigProperty(name = "quarkus.discord4j.guild-commands.test.guild-id")
     long guildId;
 
-    @Inject
-    ObjectMapper objectMapper;
+    ObjectMapper objectMapper = JacksonResources.create().getObjectMapper();
 
     @AfterEach
     void cleanup() {

@@ -39,7 +39,6 @@ import org.reactivestreams.Publisher;
 import discord4j.core.DiscordClient;
 import discord4j.core.GatewayDiscordClient;
 import discord4j.core.event.EventDispatcher;
-import discord4j.discordjson.possible.PossibleModule;
 import io.netty.channel.EventLoopGroup;
 import io.quarkiverse.discord4j.deployment.spi.GatewayEventSubscriberFlatMapOperatorBuildItem;
 import io.quarkiverse.discord4j.runtime.Discord4jRecorder;
@@ -73,7 +72,6 @@ import io.quarkus.gizmo.FieldCreator;
 import io.quarkus.gizmo.MethodCreator;
 import io.quarkus.gizmo.MethodDescriptor;
 import io.quarkus.gizmo.ResultHandle;
-import io.quarkus.jackson.spi.ClassPathJacksonModuleBuildItem;
 import io.quarkus.netty.deployment.EventLoopSupplierBuildItem;
 import io.quarkus.runtime.StartupEvent;
 import io.quarkus.smallrye.health.deployment.spi.HealthBuildItem;
@@ -160,11 +158,6 @@ public class Discord4jProcessor {
                 .containsAnnotations(GATEWAY_EVENT)
                 .defaultScope(BuiltinScope.APPLICATION)
                 .build();
-    }
-
-    @BuildStep
-    ClassPathJacksonModuleBuildItem jackson() {
-        return new ClassPathJacksonModuleBuildItem(PossibleModule.class.getName());
     }
 
     @BuildStep

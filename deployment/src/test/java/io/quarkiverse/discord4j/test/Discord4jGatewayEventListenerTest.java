@@ -17,6 +17,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import discord4j.common.JacksonResources;
 import discord4j.core.GatewayDiscordClient;
 import discord4j.core.event.domain.message.MessageCreateEvent;
 import discord4j.core.object.entity.Message;
@@ -24,7 +25,7 @@ import discord4j.discordjson.json.MessageData;
 import discord4j.gateway.ShardInfo;
 import io.quarkiverse.discord4j.GatewayEvent;
 import io.quarkiverse.discord4j.testing.EnabledWithDiscordToken;
-import io.quarkus.test.QuarkusUnitTest;
+import io.quarkus.test.QuarkusExtensionTest;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 import reactor.core.publisher.Flux;
@@ -34,7 +35,7 @@ import reactor.core.publisher.Mono;
 public class Discord4jGatewayEventListenerTest {
 
     @RegisterExtension
-    static final QuarkusUnitTest config = new QuarkusUnitTest()
+    static final QuarkusExtensionTest config = new QuarkusExtensionTest()
             .withApplicationRoot(jar -> jar.addClass(MyBean.class).addAsResource("message.json"))
             .setLogRecordPredicate(lr -> lr.getLoggerName().equals(MyBean.class.getName()))
             .withConfigurationResource("application.properties");
@@ -42,8 +43,7 @@ public class Discord4jGatewayEventListenerTest {
     @Inject
     GatewayDiscordClient gateway;
 
-    @Inject
-    ObjectMapper objectMapper;
+    ObjectMapper objectMapper = JacksonResources.create().getObjectMapper();
 
     @AfterEach
     void cleanup() {
