@@ -19,13 +19,13 @@ import discord4j.voice.VoiceConnection;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.quarkiverse.discord4j.runtime.metrics.Metrics;
 import io.quarkiverse.discord4j.testing.EnabledWithDiscordToken;
-import io.quarkus.test.QuarkusUnitTest;
+import io.quarkus.test.QuarkusExtensionTest;
 
 @EnabledWithDiscordToken
 public class Discord4jMetricsTest {
 
     @RegisterExtension
-    static final QuarkusUnitTest config = new QuarkusUnitTest()
+    static final QuarkusExtensionTest config = new QuarkusExtensionTest()
             .withApplicationRoot(jar -> jar.addClass(TestMeterRegistryProducer.class))
             .withConfigurationResource("metrics-application.properties");
 

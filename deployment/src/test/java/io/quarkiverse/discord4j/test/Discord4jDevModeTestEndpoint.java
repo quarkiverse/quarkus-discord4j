@@ -8,6 +8,7 @@ import jakarta.ws.rs.Path;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import discord4j.common.JacksonResources;
 import discord4j.core.GatewayDiscordClient;
 import discord4j.core.event.domain.message.MessageCreateEvent;
 import discord4j.core.object.entity.Message;
@@ -20,8 +21,7 @@ public class Discord4jDevModeTestEndpoint {
     @Inject
     GatewayDiscordClient gateway;
 
-    @Inject
-    ObjectMapper objectMapper;
+    ObjectMapper objectMapper = JacksonResources.create().getObjectMapper();
 
     @GET
     public void publishEvent() throws IOException {

@@ -25,13 +25,13 @@ import discord4j.discordjson.possible.PossibleModule;
 import discord4j.gateway.ShardInfo;
 import io.quarkiverse.discord4j.GatewayEvent;
 import io.quarkiverse.discord4j.runtime.Discord4jStarter;
-import io.quarkus.test.QuarkusUnitTest;
+import io.quarkus.test.QuarkusExtensionTest;
 import reactor.core.publisher.Mono;
 
 public class Discord4jMockModeTest {
 
     @RegisterExtension
-    static final QuarkusUnitTest config = new QuarkusUnitTest()
+    static final QuarkusExtensionTest config = new QuarkusExtensionTest()
             .withApplicationRoot(jar -> jar.addClass(MyMockBean.class).addAsResource("message.json"))
             .setLogRecordPredicate(lr -> lr.getLoggerName().equals(MyMockBean.class.getName()))
             .withConfigurationResource("application.properties")
