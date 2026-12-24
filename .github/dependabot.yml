@@ -13,3 +13,16 @@ updates:
     directory: "/"
     schedule:
       interval: daily
+  - package-ecosystem: "maven"
+    directory: "/"
+    target-branch: "0.1.x"
+    schedule:
+      interval: "weekly"
+    ignore:
+      - dependency-name: "io.quarkus:*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "0.1.x"
+    schedule:
+      interval: "weekly"
