@@ -51,3 +51,29 @@ jobs:
         env:
           QUARKUS_DISCORD4J_TOKEN: ${{ secrets.QUARKUS_DISCORD4J_TOKEN }}
           QUARKUS_DISCORD4J_GUILD_COMMANDS_TEST_GUILD_ID: ${{ secrets.QUARKUS_DISCORD4J_GUILD_COMMANDS_TEST_GUILD_ID }}
+
+  native:
+    name: Native build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      QUARKUS_DISCORD4J_TOKEN: ${{ secrets.QUARKUS_DISCORD4J_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: 'maven'
+
+      - name: Install the extension
+        run: mvn -B install -DskipTests
+
+      - name: Build and test the native image
+        run: >-
+          mvn -B verify -pl integration-tests
+          -Dnative
+          -Dnative.surefire.skip=true
+          -Dquarkus.native.container-build=true
+          -DskipITs=${{ env.QUARKUS_DISCORD4J_TOKEN == '' }}

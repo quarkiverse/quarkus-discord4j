@@ -63,8 +63,8 @@ import io.quarkus.deployment.builditem.ExtensionSslNativeSupportBuildItem;
 import io.quarkus.deployment.builditem.FeatureBuildItem;
 import io.quarkus.deployment.builditem.IndexDependencyBuildItem;
 import io.quarkus.deployment.builditem.SslNativeConfigBuildItem;
-import io.quarkus.deployment.builditem.nativeimage.NativeImageConfigBuildItem;
 import io.quarkus.deployment.builditem.nativeimage.ReflectiveClassBuildItem;
+import io.quarkus.deployment.builditem.nativeimage.RuntimeInitializedPackageBuildItem;
 import io.quarkus.deployment.metrics.MetricsCapabilityBuildItem;
 import io.quarkus.deployment.pkg.steps.NativeOrNativeSourcesBuild;
 import io.quarkus.gizmo.ClassCreator;
@@ -120,7 +120,7 @@ public class Discord4jProcessor {
                 "discord4j.discordjson.json.gateway.HeartbeatConverter",
                 "discord4j.discordjson.json.gateway.OpcodeConverter",
                 "discord4j.discordjson.possible.PossibleFilter",
-                "discord4j.rest.json.response.ErrorResponse").constructors().build());
+                "discord4j.rest.json.response.ErrorResponse").constructors().methods().build());
 
         // caffeine deps not covered by the caffeine extension
         reflection.produce(ReflectiveClassBuildItem.builder(
@@ -129,15 +129,10 @@ public class Discord4jProcessor {
     }
 
     @BuildStep
-    NativeImageConfigBuildItem nativeImg() {
-        return NativeImageConfigBuildItem.builder()
-                .addRuntimeInitializedClass("reactor.netty.http.client.HttpClientFormEncoder")
-                .addRuntimeInitializedClass("reactor.netty.resources.DefaultLoopEpoll")
-                .addRuntimeInitializedClass("reactor.netty.resources.DefaultLoopNativeDetector")
-                .addRuntimeInitializedClass(PACKAGE + "graal.HttpClientSecureSubstitution$DefaultHttpSslProviderLazyHolder")
-                .addRuntimeInitializedClass(PACKAGE + "graal.HttpClientSecureSubstitution$DefaultHttp2SslProviderLazyHolder")
-                .addRuntimeInitializedClass(PACKAGE + "graal.TcpClientSecureSubstitution$DefaultSslProviderLazyHolder")
-                .build();
+    void runtimeInitializedPackages(BuildProducer<RuntimeInitializedPackageBuildItem> runtimeInitialized) {
+        runtimeInitialized.produce(new RuntimeInitializedPackageBuildItem("reactor.netty"));
+        runtimeInitialized.produce(new RuntimeInitializedPackageBuildItem("io.netty.handler.codec.http3"));
+        runtimeInitialized.produce(new RuntimeInitializedPackageBuildItem("io.netty.handler.codec.quic"));
     }
 
     @BuildStep
