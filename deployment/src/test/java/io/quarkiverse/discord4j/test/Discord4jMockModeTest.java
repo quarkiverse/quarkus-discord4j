@@ -20,6 +20,7 @@ import discord4j.core.GatewayDiscordClient;
 import discord4j.core.event.EventDispatcher;
 import discord4j.core.event.domain.message.MessageCreateEvent;
 import discord4j.core.object.entity.Message;
+import discord4j.core.object.entity.channel.Channel;
 import discord4j.discordjson.json.MessageData;
 import discord4j.discordjson.possible.PossibleModule;
 import discord4j.gateway.ShardInfo;
@@ -67,7 +68,7 @@ public class Discord4jMockModeTest {
                 MessageData.class);
         GatewayDiscordClient gateway = org.mockito.Mockito.mock(GatewayDiscordClient.class);
         MessageCreateEvent event = new MessageCreateEvent(
-                gateway, ShardInfo.create(0, 1), new Message(gateway, data), null, null);
+                gateway, ShardInfo.create(0, 1), new Message(gateway, data), null, null, Channel.Type.GUILD_TEXT);
 
         eventDispatcher.publish(event);
 
