@@ -10,13 +10,12 @@ import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import jakarta.inject.Inject;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import discord4j.common.JacksonResources;
 import discord4j.core.event.domain.interaction.ChatInputInteractionEvent;
 import discord4j.core.object.command.Interaction;
 import discord4j.discordjson.json.InteractionData;
@@ -31,8 +30,7 @@ import reactor.core.publisher.Mono;
 @Discord4jTest
 public class Discord4jMultipleCommandsTest {
 
-    @Inject
-    ObjectMapper mapper;
+    ObjectMapper mapper = JacksonResources.create().getObjectMapper();
 
     @BeforeEach
     void resetCounters() {

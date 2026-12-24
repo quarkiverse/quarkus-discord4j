@@ -19,4 +19,4 @@ jobs:
     secrets: inherit
     with:
       ecosystem_ci_repo_path: quarkiverse-discord4j
-      java_version: 17
+      java_version: 21

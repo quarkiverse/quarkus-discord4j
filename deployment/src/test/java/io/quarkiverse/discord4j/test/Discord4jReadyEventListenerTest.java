@@ -13,14 +13,14 @@ import discord4j.core.GatewayDiscordClient;
 import discord4j.core.event.domain.lifecycle.ReadyEvent;
 import io.quarkiverse.discord4j.GatewayEvent;
 import io.quarkiverse.discord4j.testing.EnabledWithDiscordToken;
-import io.quarkus.test.QuarkusUnitTest;
+import io.quarkus.test.QuarkusExtensionTest;
 import reactor.core.publisher.Mono;
 
 @EnabledWithDiscordToken
 public class Discord4jReadyEventListenerTest {
 
     @RegisterExtension
-    static final QuarkusUnitTest config = new QuarkusUnitTest()
+    static final QuarkusExtensionTest config = new QuarkusExtensionTest()
             .withApplicationRoot(jar -> jar.addClass(MyBean.class))
             .setLogRecordPredicate(lr -> lr.getLoggerName().equals(MyBean.class.getName()))
             .withConfigurationResource("application.properties");
