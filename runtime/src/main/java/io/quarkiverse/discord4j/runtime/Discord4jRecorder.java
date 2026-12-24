@@ -108,7 +108,8 @@ public class Discord4jRecorder {
                 String token = c.token()
                         .orElseThrow(() -> new IllegalStateException(
                                 "quarkus.discord4j.token is required to create the Discord client"));
-                HttpClient httpClient = HttpClient.create().runOn(eventLoopGroup.get()).compress(true).followRedirect(true);
+                HttpClient httpClient = HttpClient.create().runOn(new QuarkusLoopResources(eventLoopGroup.get()))
+                        .compress(true).followRedirect(true);
                 return DiscordClient.builder(token)
                         .setReactorResources(ReactorResources.builder()
                                 .httpClient(ssl ? httpClient.secure() : httpClient)

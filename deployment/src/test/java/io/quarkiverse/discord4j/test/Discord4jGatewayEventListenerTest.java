@@ -20,6 +20,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import discord4j.core.GatewayDiscordClient;
 import discord4j.core.event.domain.message.MessageCreateEvent;
 import discord4j.core.object.entity.Message;
+import discord4j.core.object.entity.channel.Channel;
 import discord4j.discordjson.json.MessageData;
 import discord4j.gateway.ShardInfo;
 import io.quarkiverse.discord4j.GatewayEvent;
@@ -59,7 +60,8 @@ public class Discord4jGatewayEventListenerTest {
                 Thread.currentThread().getContextClassLoader().getResource("message.json"),
                 MessageData.class);
         gateway.getEventDispatcher()
-                .publish(new MessageCreateEvent(gateway, ShardInfo.create(0, 1), new Message(gateway, data), null, null));
+                .publish(new MessageCreateEvent(gateway, ShardInfo.create(0, 1), new Message(gateway, data), null, null,
+                        Channel.Type.GUILD_TEXT));
 
         await().atMost(Duration.ofSeconds(5)).untilAtomic(counter, is(greaterThanOrEqualTo(4)));
     }

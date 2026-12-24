@@ -18,6 +18,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import discord4j.core.event.domain.message.MessageCreateEvent;
 import discord4j.core.object.entity.Message;
+import discord4j.core.object.entity.channel.Channel;
 import discord4j.discordjson.json.MessageData;
 import io.quarkiverse.discord4j.testing.Discord4jTest;
 import io.quarkus.test.junit.QuarkusTest;
@@ -51,6 +52,6 @@ public class Discord4jTestingDslTest {
                 mockGateway(),
                 defaultShardInfo(),
                 new Message(mockGateway(), data),
-                null, null);
+                null, null, Channel.Type.GUILD_TEXT);
     }
 }
